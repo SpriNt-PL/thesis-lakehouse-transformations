@@ -78,27 +78,9 @@ create_nulls AS (
 SELECT
     participation_id,
     integrated_timestamp AS timestamp,
-    ROUND(
-        COALESCE(gsr_sum, LAST_VALUE(gsr_sum IGNORE NULLS) OVER (
-            PARTITION BY participation_id 
-            ORDER BY integrated_timestamp
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        )), 3
-    ) AS gsr_sum,
-    ROUND(
-        COALESCE(ppg_sum, LAST_VALUE(ppg_sum IGNORE NULLS) OVER (
-            PARTITION BY participation_id 
-            ORDER BY integrated_timestamp
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        )), 3
-    ) AS ppg_sum,
-    ROUND(
-        COALESCE(hr_sum, LAST_VALUE(hr_sum IGNORE NULLS) OVER (
-            PARTITION BY participation_id 
-            ORDER BY integrated_timestamp
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        )), 3
-    ) AS hr_sum,
+    ROUND(COALESCE(gsr_sum, 0), 3) AS gsr_sum,
+    ROUND(COALESCE(ppg_sum, 0), 3) AS ppg_sum,
+    ROUND(COALESCE(hr_sum, 0), 3) AS hr_sum,
     record_count
 FROM create_nulls
 ORDER BY participation_id, timestamp
