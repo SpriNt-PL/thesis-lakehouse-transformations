@@ -10,34 +10,37 @@ WITH participant_data AS (
 session_data AS (
     SELECT * FROM {{ ref('silver_integrated_session') }}
 ),
+participation_data AS (
+    SELECT * FROM {{ ref('silver_integrated_participation') }}
+),
 time_windows AS (
     SELECT DISTINCT
-    participation_id,
-    to_timestamp(floor(date_part('epoch',timestamp)/5)*5) AS window_start,
-    to_timestamp(floor(date_part('epoch',timestamp)/5)*5+4) AS window_end,
+        participation_id,
+        time_bucket(INTERVAL '5 seconds', timestamp) AS window_start,
+        time_bucket(INTERVAL '5 seconds', timestamp) + INTERVAL '4 seconds' AS window_end
     FROM {{ ref('silver_integrated_emotions') }}
 ),
 biosignals_data AS (
-    SELECT 
-    participation_id,
-    CAST(MIN(timestamp) AS TIME) AS start_time,
-    CAST(MAX(timestamp) AS TIME) AS end_time,
-    MIN(CAST(timestamp AS DATE)) AS experiment_date,
-    SUM(gsr_sum) AS sum_gsr,
-    SUM(record_count) AS count_gsr,
-    ROUND((sum_gsr/count_gsr),2) AS avg_gsr,
-    SUM(ppg_sum) AS sum_ppg,
-    SUM(record_count) AS count_ppg,
-    ROUND((sum_ppg/count_ppg),2) AS avg_ppg,
-    SUM(hr_sum) AS sum_hr,
-    SUM(record_count) AS count_hr,
-    ROUND((sum_hr/count_hr),2) AS avg_hr
+    SELECT
+        participation_id,
+        time_bucket(INTERVAL '5 seconds', timestamp) AS window_start,
+        MIN(CAST(timestamp AS DATE)) AS experiment_date,
+        SUM(CASE WHEN record_count > 0 THEN gsr_sum ELSE 0 END) AS sum_gsr,
+        SUM(record_count) AS count_gsr,
+        ROUND(SUM(CASE WHEN record_count > 0 THEN gsr_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS avg_gsr,
+        SUM(CASE WHEN record_count > 0 THEN ppg_sum ELSE 0 END) AS sum_ppg,
+        SUM(record_count) AS count_ppg,
+        ROUND(SUM(CASE WHEN record_count > 0 THEN ppg_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS avg_ppg,
+        SUM(CASE WHEN record_count > 0 THEN hr_sum ELSE 0 END) AS sum_hr,
+        SUM(record_count) AS count_hr,
+        ROUND(SUM(CASE WHEN record_count > 0 THEN hr_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS avg_hr
     FROM {{ ref('silver_integrated_biosignals') }}
-    GROUP BY participation_id
+    GROUP BY participation_id, window_start
 ),
 blendshapes_data AS (
     SELECT
-    participation_id,
+        participation_id,
+        time_bucket(INTERVAL '5 seconds', timestamp) AS window_start,
     SUM(CASE WHEN blendshape_browDownLeft > 0.1 THEN 1 ELSE 0 END) AS bs_brow_down_left_seconds,
     SUM(CASE WHEN blendshape_browDownRight > 0.1 THEN 1 ELSE 0 END) AS bs_brow_down_right_seconds,
     SUM(CASE WHEN blendshape_browInnerUp > 0.1 THEN 1 ELSE 0 END) AS bs_brow_inner_up_seconds,
@@ -91,30 +94,28 @@ blendshapes_data AS (
     SUM(CASE WHEN blendshape_noseSneerLeft > 0.1 THEN 1 ELSE 0 END) AS bs_nose_sneer_left_seconds,
     SUM(CASE WHEN blendshape_noseSneerRight > 0.1 THEN 1 ELSE 0 END) AS bs_nose_sneer_right_seconds
     FROM {{ ref('silver_integrated_blendshapes') }}
-    GROUP BY participation_id
+    GROUP BY participation_id, window_start
 ),
 emotions_data AS (
     SELECT
     participation_id,
+    time_bucket(INTERVAL '5 seconds', timestamp) AS window_start,
     SUM(CASE WHEN UPPER(dominant) = 'HAPPY' THEN 1 ELSE 0 END) AS emotion_happy_seconds,
     SUM(CASE WHEN UPPER(dominant) = 'SAD' THEN 1 ELSE 0 END) AS emotion_sad_seconds,
     SUM(CASE WHEN UPPER(dominant) = 'ANGRY' THEN 1 ELSE 0 END) AS emotion_angry_seconds,
     SUM(CASE WHEN UPPER(dominant) = 'SURPRISE' THEN 1 ELSE 0 END) AS emotion_surprise_seconds,
     SUM(CASE WHEN UPPER(dominant) = 'DISGUST' THEN 1 ELSE 0 END) AS emotion_disgust_seconds,
     SUM(CASE WHEN UPPER(dominant) = 'NEUTRAL' THEN 1 ELSE 0 END) AS emotion_neutral_seconds,
-    ROUND(SUM(emotion_happy_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_happy_avg,
-    ROUND(SUM(emotion_sad_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_sad_avg,
-    ROUND(SUM(emotion_angry_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_angry_avg,
-    ROUND(SUM(emotion_surprise_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_surprise_avg,
-    ROUND(SUM(emotion_disgust_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_disgust_avg,
-    ROUND(SUM(emotion_neutral_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_neutral_avg,
-    ROUND(SUM(confidence_sum) / NULLIF(SUM(record_count), 0), 2) AS emotion_confidence_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_happy_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_happy_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_sad_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_sad_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_angry_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_angry_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_surprise_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_surprise_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_disgust_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_disgust_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN emotion_neutral_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_neutral_avg,
+    ROUND(SUM(CASE WHEN record_count > 0 THEN confidence_sum ELSE 0 END) / NULLIF(SUM(record_count), 0), 2) AS emotion_confidence_avg,
     MODE(dominant) AS emotion_dominant_overall
     FROM {{ ref('silver_integrated_emotions') }}
-    GROUP BY participation_id
-),
-participation_data AS (
-    SELECT * FROM {{ ref('silver_integrated_participation') }}
+    GROUP BY participation_id, window_start
 )
 
 SELECT 
@@ -207,10 +208,13 @@ bl.bs_nose_sneer_left_seconds,
 bl.bs_nose_sneer_right_seconds
 FROM time_windows tw
 JOIN participation_data pr ON tw.participation_id = pr.participation_id
-LEFT JOIN participant_data p ON p.participant_id=pr.participant_id
-LEFT JOIN session_data s ON s.session_id=pr.session_id
-LEFT JOIN biosignals_data bi ON pr.participation_id=bi.participation_id
-LEFT JOIN blendshapes_data bl ON pr.participation_id=bl.participation_id
-LEFT JOIN emotions_data e ON e.participation_id=pr.participation_id
+LEFT JOIN participant_data p ON p.participant_id = pr.participant_id
+LEFT JOIN session_data s ON s.session_id = pr.session_id
+LEFT JOIN biosignals_data bi
+    ON tw.participation_id = bi.participation_id AND tw.window_start = bi.window_start
+LEFT JOIN blendshapes_data bl
+    ON tw.participation_id = bl.participation_id AND tw.window_start = bl.window_start
+LEFT JOIN emotions_data e
+    ON tw.participation_id = e.participation_id AND tw.window_start = e.window_start
 WHERE bi.experiment_date IS NOT NULL
-ORDER BY tw.window_start
+ORDER BY tw.participation_id, tw.window_start
