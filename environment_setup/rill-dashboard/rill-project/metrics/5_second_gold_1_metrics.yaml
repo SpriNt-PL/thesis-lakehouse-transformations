@@ -1,0 +1,104 @@
+# Metrics view YAML
+# Reference documentation: https://docs.rilldata.com/reference/project-files/metrics-views
+# This file was generated using AI.
+
+version: 1
+type: metrics_view 
+
+display_name: 5 Second Gold Metrics
+connector: duckdb
+model: 5_second_gold
+timeseries: window_start
+
+dimensions:
+  - name: id
+    display_name: Id
+    column: id
+  - name: window_start
+    display_name: Window Start
+    column: window_start
+  - name: window_end
+    display_name: Window End
+    column: window_end
+  - name: experiment_date
+    display_name: Experiment Date
+    column: experiment_date
+  - name: start_time
+    display_name: Start Time
+    column: start_time
+  - name: end_time
+    display_name: End Time
+    column: end_time
+  - name: name
+    display_name: Name
+    column: name
+  - name: gender
+    display_name: Gender
+    column: gender
+  - name: birthday
+    display_name: Birthday
+    column: birthday
+  - name: location
+    display_name: Location
+    column: location
+  - name: experiment_type
+    display_name: Experiment Type
+    column: experiment_type
+  - name: emotion_dominant_overall
+    display_name: Emotion Dominant Overall
+    column: emotion_dominant_overall
+
+measures:
+  - name: total_windows_measure
+    display_name: Total 5-second windows
+    expression: COUNT(*)
+    description: Counts the total number of records (5-second windows) in the dataset.
+    format_preset: humanize
+  - name: total_sessions_measure
+    display_name: Total sessions
+    expression: COUNT(session_id)
+    description: Counts the number of session_id values recorded (non-null session rows).
+    format_preset: humanize
+  - name: avg_gsr
+    display_name: Average GSR
+    expression: AVG(avg_gsr)
+    description: Average galvanic skin response (GSR) across windows using the per-window average.
+    format_preset: humanize
+  - name: avg_hr
+    display_name: Average heart rate
+    expression: AVG(avg_hr)
+    description: Average heart rate across windows using the per-window average.
+    format_preset: humanize
+  - name: avg_ppg
+    display_name: Average PPG
+    expression: AVG(avg_ppg)
+    description: Average photoplethysmography (PPG) across windows using the per-window average.
+    format_preset: humanize
+  - name: total_gsr_sum_measure
+    display_name: Total GSR (sum)
+    expression: SUM(sum_gsr)
+    description: Sums the per-window GSR totals to get an overall GSR total across all windows.
+    format_preset: humanize
+  - name: total_hr_sum_measure
+    display_name: Total heart rate (sum)
+    expression: SUM(sum_hr)
+    description: Sums the per-window heart rate totals across all windows.
+    format_preset: humanize
+  - name: avg_emotion_confidence_measure
+    display_name: Average emotion confidence
+    expression: AVG(emotion_confidence_avg)
+    description: Average model confidence for emotion detection across windows.
+    format_preset: humanize
+  - name: total_happy_seconds_measure
+    display_name: Total happy seconds
+    expression: SUM(emotion_happy_seconds)
+    description: Total seconds classified as happy summed across all windows.
+    format_preset: humanize
+  - name: total_neutral_seconds_measure
+    display_name: Total neutral seconds
+    expression: SUM(emotion_neutral_seconds)
+    description: Total seconds classified as neutral summed across all windows.
+    format_preset: humanize
+
+explore:
+  display_name: 5 Second Gold Metrics dashboard

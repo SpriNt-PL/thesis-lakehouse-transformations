@@ -1,0 +1,106 @@
+# Metrics view YAML
+# Reference documentation: https://docs.rilldata.com/reference/project-files/metrics-views
+# This file was generated using AI.
+
+version: 1
+type: metrics_view 
+
+display_name: Silver Clean Sensor & Session Metrics
+connector: duckdb
+model: silver_clean
+timeseries: timestamp
+
+dimensions:
+  - name: participation_id
+    display_name: Participation Id
+    column: participation_id
+  - name: timestamp
+    display_name: Timestamp
+    column: timestamp
+  - name: participationid
+    display_name: Participationid
+    column: participationid
+  - name: station_code
+    display_name: Station Code
+    column: station_code
+  - name: status
+    display_name: Status
+    column: status
+  - name: sensor_name
+    display_name: Sensor Name
+    column: sensor_name
+  - name: _bronze_extracted_at
+    display_name: Bronze Extracted At
+    column: _bronze_extracted_at
+  - name: name
+    display_name: Name
+    column: name
+  - name: birthday
+    display_name: Birthday
+    column: birthday
+  - name: gender
+    display_name: Gender
+    column: gender
+  - name: _bronze_extracted_at_1
+    display_name: Bronze Extracted At 1
+    column: _bronze_extracted_at_1
+  - name: location
+    display_name: Location
+    column: location
+  - name: experiment_type
+    display_name: Experiment Type
+    column: experiment_type
+  - name: start_time
+    display_name: Start Time
+    column: start_time
+  - name: end_time
+    display_name: End Time
+    column: end_time
+  - name: _bronze_extracted_at_2
+    display_name: Bronze Extracted At 2
+    column: _bronze_extracted_at_2
+
+measures:
+  - name: total_records_measure_measure
+    display_name: Total Records
+    expression: COUNT(*)
+    description: Total number of rows in silver_clean.
+    format_preset: humanize
+  - name: distinct_participation_ids_measure_measure
+    display_name: Distinct Participation IDs
+    expression: COUNT(DISTINCT participation_id)
+    description: Number of unique participation_id values.
+    format_preset: humanize
+  - name: distinct_participants_measure_measure
+    display_name: Distinct Participants
+    expression: COUNT(DISTINCT participantid)
+    description: Number of unique participants (participantid).
+    format_preset: humanize
+  - name: distinct_sessions_measure_measure
+    display_name: Distinct Sessions
+    expression: COUNT(DISTINCT sessionid)
+    description: Number of unique sessions (sessionid).
+    format_preset: humanize
+  - name: avg_gsr_measure_measure
+    display_name: Average GSR
+    expression: AVG(gsr)
+    description: Average galvanic skin response (gsr) across all records.
+    format_preset: humanize
+  - name: avg_ppg_measure_measure
+    display_name: Average PPG
+    expression: AVG(ppg)
+    description: Average photoplethysmography signal (ppg) across all records.
+    format_preset: humanize
+  - name: avg_hr_measure_measure
+    display_name: Average Heart Rate
+    expression: AVG(hr)
+    description: Average heart rate (hr) across all records.
+    format_preset: humanize
+  - name: distinct_sensor_names_measure_measure
+    display_name: Distinct Sensor Names
+    expression: COUNT(DISTINCT sensor_name)
+    description: Number of unique sensor_name values present in the data.
+    format_preset: humanize
+
+explore:
+  display_name: Silver Clean Sensor & Session Metrics dashboard

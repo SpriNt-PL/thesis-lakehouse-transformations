@@ -1,0 +1,95 @@
+# Metrics view YAML
+# Reference documentation: https://docs.rilldata.com/reference/project-files/metrics-views
+# This file was generated using AI.
+
+version: 1
+type: metrics_view 
+
+display_name: Whole Experiment
+connector: duckdb
+model: whole_experiment
+timeseries: experiment_date
+
+dimensions:
+  - name: id
+    display_name: Id
+    column: id
+  - name: experiment_date
+    display_name: Experiment Date
+    column: experiment_date
+  - name: start_time
+    display_name: Start Time
+    column: start_time
+  - name: end_time
+    display_name: End Time
+    column: end_time
+  - name: name
+    display_name: Name
+    column: name
+  - name: gender
+    display_name: Gender
+    column: gender
+  - name: location
+    display_name: Location
+    column: location
+  - name: experiment_type
+    display_name: Experiment Type
+    column: experiment_type
+  - name: emotion_dominant_overall
+    display_name: Emotion Dominant Overall
+    column: emotion_dominant_overall
+
+measures:
+  - name: total_experiments_measure
+    display_name: Total Experiments
+    expression: COUNT(*)
+    description: Total number of experiment records.
+    format_preset: humanize
+  - name: unique_participants_measure
+    display_name: Unique Participants
+    expression: COUNT(DISTINCT id)
+    description: Number of distinct participants (by id).
+    format_preset: humanize
+  - name: unique_sessions_measure
+    display_name: Unique Sessions
+    expression: COUNT(DISTINCT session_id)
+    description: Number of distinct sessions.
+    format_preset: humanize
+  - name: average_age_measure
+    display_name: Average Age
+    expression: AVG(age)
+    description: Average participant age across experiments.
+    format_preset: humanize
+  - name: average_gsr_measure
+    display_name: Average GSR
+    expression: AVG(avg_gsr)
+    description: Average galvanic skin response (GSR) level across experiments.
+    format_preset: humanize
+  - name: average_ppg_measure
+    display_name: Average PPG
+    expression: AVG(avg_ppg)
+    description: Average photoplethysmography (PPG) level across experiments.
+    format_preset: humanize
+  - name: average_heart_rate_measure
+    display_name: Average Heart Rate
+    expression: AVG(avg_hr)
+    description: Average heart rate across experiments.
+    format_preset: humanize
+  - name: total_happy_seconds_measure
+    display_name: Total Happy Seconds
+    expression: SUM(emotion_happy_seconds)
+    description: Total seconds classified as happy across all experiments.
+    format_preset: humanize
+  - name: total_sad_seconds_measure
+    display_name: Total Sad Seconds
+    expression: SUM(emotion_sad_seconds)
+    description: Total seconds classified as sad across all experiments.
+    format_preset: humanize
+  - name: average_emotion_confidence_measure
+    display_name: Average Emotion Confidence
+    expression: AVG(emotion_confidence_avg)
+    description: Average model confidence for emotion classification across experiments.
+    format_preset: humanize
+
+explore:
+  display_name: Whole Experiment dashboard
