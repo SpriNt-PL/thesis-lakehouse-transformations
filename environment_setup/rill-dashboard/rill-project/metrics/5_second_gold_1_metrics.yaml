@@ -1,104 +1,182 @@
-# Metrics view YAML
-# Reference documentation: https://docs.rilldata.com/reference/project-files/metrics-views
-# This file was generated using AI.
-
 version: 1
-type: metrics_view 
+type: metrics_view
 
-display_name: 5 Second Gold Metrics
+display_name: 5-Second Multimodal Metrics
 connector: duckdb
 model: 5_second_gold
 timeseries: window_start
 
 dimensions:
-  - name: id
-    display_name: Id
-    column: id
-  - name: window_start
-    display_name: Window Start
-    column: window_start
-  - name: window_end
-    display_name: Window End
-    column: window_end
-  - name: experiment_date
-    display_name: Experiment Date
-    column: experiment_date
-  - name: start_time
-    display_name: Start Time
-    column: start_time
-  - name: end_time
-    display_name: End Time
-    column: end_time
+  - name: session_id
+    display_name: Session ID
+    column: session_id
+  - name: experiment_type
+    display_name: Experiment Type
+    column: experiment_type
+  - name: location
+    display_name: Location
+    column: location
   - name: name
-    display_name: Name
+    display_name: Participant
     column: name
   - name: gender
     display_name: Gender
     column: gender
-  - name: birthday
-    display_name: Birthday
-    column: birthday
-  - name: location
-    display_name: Location
-    column: location
-  - name: experiment_type
-    display_name: Experiment Type
-    column: experiment_type
   - name: emotion_dominant_overall
-    display_name: Emotion Dominant Overall
+    display_name: Dominant Emotion
     column: emotion_dominant_overall
+  - name: experiment_date
+    display_name: Experiment Date
+    column: experiment_date
 
 measures:
-  - name: total_windows_measure
-    display_name: Total 5-second windows
-    expression: COUNT(*)
-    description: Counts the total number of records (5-second windows) in the dataset.
-    format_preset: humanize
-  - name: total_sessions_measure
-    display_name: Total sessions
-    expression: COUNT(session_id)
-    description: Counts the number of session_id values recorded (non-null session rows).
-    format_preset: humanize
-  - name: avg_gsr
-    display_name: Average GSR
-    expression: AVG(avg_gsr)
-    description: Average galvanic skin response (GSR) across windows using the per-window average.
-    format_preset: humanize
+  # --- Biosignals (Weighted Means & Reactivity) ---
   - name: avg_hr
-    display_name: Average heart rate
-    expression: AVG(avg_hr)
-    description: Average heart rate across windows using the per-window average.
-    format_preset: humanize
+    display_name: Avg Heart Rate (BPM)
+    expression: SUM(sum_hr) / NULLIF(SUM(count_hr), 0)
+    description: Sample-weighted mean heart rate computed from additive sums and counts.
+    format_d3: ".1f"
+  - name: peak_hr
+    display_name: Peak Window HR (BPM)
+    expression: MAX(avg_hr)
+    description: Highest 5-second average heart rate observed in the selection.
+    format_d3: ".1f"
+  - name: hr_range
+    display_name: HR Range (BPM)
+    expression: MAX(avg_hr) - MIN(avg_hr)
+    description: Spread between maximum and minimum 5-second average heart rate (arousal reactivity).
+    format_d3: ".1f"
+  - name: avg_gsr
+    display_name: Avg GSR (µS)
+    expression: SUM(sum_gsr) / NULLIF(SUM(count_gsr), 0)
+    description: Sample-weighted mean galvanic skin response.
+    format_d3: ".2f"
+  - name: peak_gsr
+    display_name: Peak Window GSR (µS)
+    expression: MAX(avg_gsr)
+    description: Highest 5-second average skin conductance observed in the selection.
+    format_d3: ".2f"
+  - name: gsr_range
+    display_name: GSR Range (µS)
+    expression: MAX(avg_gsr) - MIN(avg_gsr)
+    description: Spread between maximum and minimum 5-second GSR (electrodermal reactivity).
+    format_d3: ".2f"
   - name: avg_ppg
-    display_name: Average PPG
-    expression: AVG(avg_ppg)
-    description: Average photoplethysmography (PPG) across windows using the per-window average.
-    format_preset: humanize
-  - name: total_gsr_sum_measure
-    display_name: Total GSR (sum)
-    expression: SUM(sum_gsr)
-    description: Sums the per-window GSR totals to get an overall GSR total across all windows.
-    format_preset: humanize
-  - name: total_hr_sum_measure
-    display_name: Total heart rate (sum)
-    expression: SUM(sum_hr)
-    description: Sums the per-window heart rate totals across all windows.
-    format_preset: humanize
-  - name: avg_emotion_confidence_measure
-    display_name: Average emotion confidence
-    expression: AVG(emotion_confidence_avg)
-    description: Average model confidence for emotion detection across windows.
-    format_preset: humanize
-  - name: total_happy_seconds_measure
-    display_name: Total happy seconds
-    expression: SUM(emotion_happy_seconds)
-    description: Total seconds classified as happy summed across all windows.
-    format_preset: humanize
-  - name: total_neutral_seconds_measure
-    display_name: Total neutral seconds
-    expression: SUM(emotion_neutral_seconds)
-    description: Total seconds classified as neutral summed across all windows.
-    format_preset: humanize
+    display_name: Avg PPG (mV)
+    expression: SUM(sum_ppg) / NULLIF(SUM(count_ppg), 0)
+    description: Sample-weighted mean optical pulse signal.
+    format_d3: ".2f"
 
-explore:
-  display_name: 5 Second Gold Metrics dashboard
+  # --- Emotion Shares & Confidence ---
+  - name: happy_share
+    display_name: Happy Share
+    expression: >-
+      SUM(emotion_happy_seconds) / NULLIF(SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds + emotion_neutral_seconds
+      ), 0)
+    description: Share of analyzed seconds classified as Happy.
+    format_d3: ".1%"
+  - name: expressive_share
+    display_name: Expressive (Non-Neutral) Share
+    expression: >-
+      SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds
+      ) / NULLIF(SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds + emotion_neutral_seconds
+      ), 0)
+    description: Share of analyzed seconds exhibiting any non-neutral emotion.
+    format_d3: ".1%"
+  - name: avg_emotion_confidence
+    display_name: Avg Emotion Confidence
+    expression: AVG(emotion_confidence_avg)
+    description: Mean emotion classifier confidence across selected windows.
+    format_d3: ".1%"
+
+  # --- Emotion Durations (All 6 Classes) ---
+  - name: happy_seconds
+    display_name: Happy (s)
+    expression: SUM(emotion_happy_seconds)
+    description: Total seconds with Happy as dominant emotion.
+    format_d3: ",.0f"
+  - name: neutral_seconds
+    display_name: Neutral (s)
+    expression: SUM(emotion_neutral_seconds)
+    description: Total seconds with Neutral as dominant emotion.
+    format_d3: ",.0f"
+  - name: surprise_seconds
+    display_name: Surprise (s)
+    expression: SUM(emotion_surprise_seconds)
+    description: Total seconds with Surprise as dominant emotion.
+    format_d3: ",.0f"
+  - name: sad_seconds
+    display_name: Sad (s)
+    expression: SUM(emotion_sad_seconds)
+    description: Total seconds with Sad as dominant emotion.
+    format_d3: ",.0f"
+  - name: angry_seconds
+    display_name: Angry (s)
+    expression: SUM(emotion_angry_seconds)
+    description: Total seconds with Angry as dominant emotion.
+    format_d3: ",.0f"
+  - name: disgust_seconds
+    display_name: Disgust (s)
+    expression: SUM(emotion_disgust_seconds)
+    description: Total seconds with Disgust as dominant emotion.
+    format_d3: ",.0f"
+
+  # --- Key Facial Blendshapes (Bilateral Averages) ---
+  - name: smile_seconds
+    display_name: Smiling Time (s)
+    expression: (SUM(bs_mouth_smile_left_seconds) + SUM(bs_mouth_smile_right_seconds)) / 2.0
+    description: Bilateral average active duration of mouth smile blendshapes (> 0.1).
+    format_d3: ".1f"
+  - name: cheek_squint_seconds
+    display_name: Cheek Squint / Duchenne (s)
+    expression: (SUM(bs_cheek_squint_left_seconds) + SUM(bs_cheek_squint_right_seconds)) / 2.0
+    description: Bilateral average active duration of cheek squint (genuine laughter indicator).
+    format_d3: ".1f"
+  - name: jaw_open_seconds
+    display_name: Jaw Open / Speech (s)
+    expression: SUM(bs_jaw_open_seconds)
+    description: Active duration of jaw opening (speaking or laughing).
+    format_d3: ".1f"
+  - name: brow_furrow_seconds
+    display_name: Brow Furrow (s)
+    expression: (SUM(bs_brow_down_left_seconds) + SUM(bs_brow_down_right_seconds)) / 2.0
+    description: Bilateral average duration of brow lowering.
+    format_d3: ".1f"
+  - name: frown_seconds
+    display_name: Frowning Time (s)
+    expression: (SUM(bs_mouth_frown_left_seconds) + SUM(bs_mouth_frown_right_seconds)) / 2.0
+    description: Bilateral average duration of mouth corner depression.
+    format_d3: ".1f"
+  - name: blink_seconds
+    display_name: Eye Blink Time (s)
+    expression: (SUM(bs_eye_blink_left_seconds) + SUM(bs_eye_blink_right_seconds)) / 2.0
+    description: Bilateral average duration with eye blink activation (> 0.1).
+    format_d3: ".1f"
+
+  # --- Pipeline Coverage & Telemetry Health ---
+  - name: effective_biosignal_hz
+    display_name: Effective Biosignal Rate (Hz)
+    expression: SUM(count_hr) / NULLIF(COUNT(*) * 5.0, 0)
+    description: Effective physiological sample rate per 5-second window (target 128 Hz).
+    format_d3: ".1f"
+  - name: biosignal_samples
+    display_name: Biosignal Samples
+    expression: SUM(count_hr)
+    description: Total physiological samples aggregated across selected windows.
+    format_d3: ",.0f"
+  - name: total_windows
+    display_name: 5s Windows
+    expression: COUNT(*)
+    description: Number of 5-second analytical windows in the selection.
+    format_d3: ",.0f"
+  - name: unique_sessions
+    display_name: Unique Sessions
+    expression: COUNT(DISTINCT session_id)
+    description: Number of distinct experimental sessions.
+    format_d3: ",.0f"

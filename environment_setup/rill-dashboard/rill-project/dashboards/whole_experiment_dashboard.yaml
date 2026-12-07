@@ -1,0 +1,28 @@
+# Explore YAML
+# Reference documentation: https://docs.rilldata.com/reference/project-files/explore-dashboards
+
+type: explore
+
+display_name: "Whole Experiment Overview"
+metrics_view: whole_experiment_metrics
+
+dimensions: '*'
+measures: '*'
+
+time_zones:
+  - Europe/Warsaw
+
+defaults:
+  measures:
+    - total_participations
+    - avg_hr
+    - avg_gsr
+    - happy_share
+    - smile_seconds
+    - avg_emotion_confidence
+  dimensions:
+    - experiment_type
+    - name
+    - session_id
+    - emotion_dominant_overall
+    - gender

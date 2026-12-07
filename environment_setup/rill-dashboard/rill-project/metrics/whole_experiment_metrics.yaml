@@ -1,95 +1,162 @@
-# Metrics view YAML
-# Reference documentation: https://docs.rilldata.com/reference/project-files/metrics-views
-# This file was generated using AI.
-
 version: 1
-type: metrics_view 
+type: metrics_view
 
-display_name: Whole Experiment
+display_name: Whole Experiment Summary
 connector: duckdb
 model: whole_experiment
-timeseries: experiment_date
+timeseries: start_time
 
 dimensions:
-  - name: id
-    display_name: Id
-    column: id
-  - name: experiment_date
-    display_name: Experiment Date
-    column: experiment_date
-  - name: start_time
-    display_name: Start Time
-    column: start_time
-  - name: end_time
-    display_name: End Time
-    column: end_time
+  - name: session_id
+    display_name: Session ID
+    column: session_id
+  - name: experiment_type
+    display_name: Experiment Type
+    column: experiment_type
+  - name: location
+    display_name: Location
+    column: location
   - name: name
-    display_name: Name
+    display_name: Participant
     column: name
   - name: gender
     display_name: Gender
     column: gender
-  - name: location
-    display_name: Location
-    column: location
-  - name: experiment_type
-    display_name: Experiment Type
-    column: experiment_type
   - name: emotion_dominant_overall
-    display_name: Emotion Dominant Overall
+    display_name: Dominant Emotion
     column: emotion_dominant_overall
+  - name: experiment_date
+    display_name: Experiment Date
+    column: experiment_date
 
 measures:
-  - name: total_experiments_measure
-    display_name: Total Experiments
+  # --- Experiment Overview ---
+  - name: total_participations
+    display_name: Participations
     expression: COUNT(*)
-    description: Total number of experiment records.
-    format_preset: humanize
-  - name: unique_participants_measure
-    display_name: Unique Participants
-    expression: COUNT(DISTINCT id)
-    description: Number of distinct participants (by id).
-    format_preset: humanize
-  - name: unique_sessions_measure
+    description: Total participant-session records analyzed.
+    format_d3: ",.0f"
+  - name: unique_sessions
     display_name: Unique Sessions
     expression: COUNT(DISTINCT session_id)
-    description: Number of distinct sessions.
-    format_preset: humanize
-  - name: average_age_measure
-    display_name: Average Age
+    description: Number of distinct experimental sessions.
+    format_d3: ",.0f"
+  - name: unique_participants
+    display_name: Unique Participants
+    expression: COUNT(DISTINCT name)
+    description: Number of distinct participants across selected sessions.
+    format_d3: ",.0f"
+  - name: avg_session_duration_s
+    display_name: Avg Session Duration (s)
+    expression: AVG(date_diff('second', start_time, end_time))
+    description: Average session length in seconds between recorded start and end timestamps.
+    format_d3: ".1f"
+  - name: avg_age
+    display_name: Avg Participant Age
     expression: AVG(age)
-    description: Average participant age across experiments.
-    format_preset: humanize
-  - name: average_gsr_measure
-    display_name: Average GSR
-    expression: AVG(avg_gsr)
-    description: Average galvanic skin response (GSR) level across experiments.
-    format_preset: humanize
-  - name: average_ppg_measure
-    display_name: Average PPG
-    expression: AVG(avg_ppg)
-    description: Average photoplethysmography (PPG) level across experiments.
-    format_preset: humanize
-  - name: average_heart_rate_measure
-    display_name: Average Heart Rate
-    expression: AVG(avg_hr)
-    description: Average heart rate across experiments.
-    format_preset: humanize
-  - name: total_happy_seconds_measure
-    display_name: Total Happy Seconds
-    expression: SUM(emotion_happy_seconds)
-    description: Total seconds classified as happy across all experiments.
-    format_preset: humanize
-  - name: total_sad_seconds_measure
-    display_name: Total Sad Seconds
-    expression: SUM(emotion_sad_seconds)
-    description: Total seconds classified as sad across all experiments.
-    format_preset: humanize
-  - name: average_emotion_confidence_measure
-    display_name: Average Emotion Confidence
-    expression: AVG(emotion_confidence_avg)
-    description: Average model confidence for emotion classification across experiments.
-    format_preset: humanize
+    description: Mean participant age at session time.
+    format_d3: ".1f"
 
-explore:
-  display_name: Whole Experiment dashboard
+  # --- Biosignals ---
+  - name: avg_hr
+    display_name: Avg Heart Rate (BPM)
+    expression: SUM(sum_hr) / NULLIF(SUM(count_hr), 0)
+    description: Sample-weighted mean heart rate across selected participations.
+    format_d3: ".1f"
+  - name: avg_gsr
+    display_name: Avg GSR (µS)
+    expression: SUM(sum_gsr) / NULLIF(SUM(count_gsr), 0)
+    description: Sample-weighted mean galvanic skin response across selected participations.
+    format_d3: ".2f"
+  - name: avg_ppg
+    display_name: Avg PPG (mV)
+    expression: SUM(sum_ppg) / NULLIF(SUM(count_ppg), 0)
+    description: Sample-weighted mean photoplethysmography signal across selected participations.
+    format_d3: ".2f"
+  - name: biosignal_samples
+    display_name: Biosignal Samples
+    expression: SUM(count_hr)
+    description: Total validated physiological samples ingested.
+    format_d3: ",.0f"
+
+  # --- Emotion Shares & Confidence ---
+  - name: happy_share
+    display_name: Happy Share
+    expression: >-
+      SUM(emotion_happy_seconds) / NULLIF(SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds + emotion_neutral_seconds
+      ), 0)
+    description: Share of analyzed seconds classified as Happy.
+    format_d3: ".1%"
+  - name: expressive_share
+    display_name: Expressive (Non-Neutral) Share
+    expression: >-
+      SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds
+      ) / NULLIF(SUM(
+        emotion_happy_seconds + emotion_sad_seconds + emotion_angry_seconds +
+        emotion_surprise_seconds + emotion_disgust_seconds + emotion_neutral_seconds
+      ), 0)
+    description: Share of analyzed seconds exhibiting any non-neutral emotion.
+    format_d3: ".1%"
+  - name: avg_emotion_confidence
+    display_name: Avg Emotion Confidence
+    expression: AVG(emotion_confidence_avg)
+    description: Mean emotion classifier confidence across selected participations.
+    format_d3: ".1%"
+
+  # --- Emotion Durations ---
+  - name: happy_seconds
+    display_name: Happy (s)
+    expression: SUM(emotion_happy_seconds)
+    description: Total seconds classified as Happy.
+    format_d3: ",.0f"
+  - name: neutral_seconds
+    display_name: Neutral (s)
+    expression: SUM(emotion_neutral_seconds)
+    description: Total seconds classified as Neutral.
+    format_d3: ",.0f"
+  - name: surprise_seconds
+    display_name: Surprise (s)
+    expression: SUM(emotion_surprise_seconds)
+    description: Total seconds classified as Surprise.
+    format_d3: ",.0f"
+  - name: sad_seconds
+    display_name: Sad (s)
+    expression: SUM(emotion_sad_seconds)
+    description: Total seconds classified as Sad.
+    format_d3: ",.0f"
+  - name: angry_seconds
+    display_name: Angry (s)
+    expression: SUM(emotion_angry_seconds)
+    description: Total seconds classified as Angry.
+    format_d3: ",.0f"
+  - name: disgust_seconds
+    display_name: Disgust (s)
+    expression: SUM(emotion_disgust_seconds)
+    description: Total seconds classified as Disgust.
+    format_d3: ",.0f"
+
+  # --- Key Facial Blendshapes ---
+  - name: smile_seconds
+    display_name: Smiling Time (s)
+    expression: (SUM(bs_mouth_smile_left_seconds) + SUM(bs_mouth_smile_right_seconds)) / 2.0
+    description: Bilateral average active duration of smiling (> 0.1).
+    format_d3: ".1f"
+  - name: cheek_squint_seconds
+    display_name: Cheek Squint / Duchenne (s)
+    expression: (SUM(bs_cheek_squint_left_seconds) + SUM(bs_cheek_squint_right_seconds)) / 2.0
+    description: Bilateral average active duration of cheek squint.
+    format_d3: ".1f"
+  - name: jaw_open_seconds
+    display_name: Jaw Open / Speech (s)
+    expression: SUM(bs_jaw_open_seconds)
+    description: Total active duration of jaw opening.
+    format_d3: ".1f"
+  - name: brow_furrow_seconds
+    display_name: Brow Furrow (s)
+    expression: (SUM(bs_brow_down_left_seconds) + SUM(bs_brow_down_right_seconds)) / 2.0
+    description: Bilateral average active duration of brow lowering.
+    format_d3: ".1f"
