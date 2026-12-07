@@ -1,0 +1,17 @@
+curl -X POST http://localhost:8083/connectors -H "Content-Type: application/json" -d '{
+  "name": "questdb-emotions-lean",
+  "config": {
+    "connector.class": "io.questdb.kafka.QuestDBSinkConnector",
+    "tasks.max": "1",
+    "topics": "face-emotions",
+    "host": "questdb:9009",
+    "table": "emotions",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "include.key": "false",
+    "transforms": "flattenObj",
+    "transforms.flattenObj.type": "org.apache.kafka.connect.transforms.Flatten$Value",
+    "transforms.flattenObj.delimiter": "_"
+  }
+}'
