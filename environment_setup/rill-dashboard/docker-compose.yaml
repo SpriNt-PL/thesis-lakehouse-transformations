@@ -1,0 +1,20 @@
+services:
+  rill:
+    image: rilldata/rill:latest
+    container_name: local_rill
+    user: "1008:1008"
+    restart: unless-stopped
+    environment:
+      HOME: /tmp
+    volumes:
+      - ./rill-project:/project
+    ports:
+      - "9009:9009"
+    command: start /project --no-open --port 9009
+    networks:
+      - streaming_net
+
+networks:
+  streaming_net:
+    external: true
+    name: streaming-project_default

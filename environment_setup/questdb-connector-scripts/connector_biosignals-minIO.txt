@@ -1,0 +1,22 @@
+curl -X POST http://localhost:8083/connectors -H "Content-Type: application/json" -d '{
+  "name": "minio-biosignals-sink-v3",
+  "config": {
+    "connector.class": "io.confluent.connect.s3.S3SinkConnector",
+    "tasks.max": "1",
+    "topics": "biosignal-data",
+    "s3.bucket.name": "biosignals-bucket",
+    "s3.region": "us-east-1",
+    "aws.access.key.id": "admin",
+    "aws.secret.access.key": "password123",
+    "store.url": "http://172.19.0.1:9005",
+    "s3.proxy.url": "http://172.19.0.1:9005",
+    "storage.class": "io.confluent.connect.s3.storage.S3Storage",
+    "format.class": "io.confluent.connect.s3.format.json.JsonFormat",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "flush.size": "100",
+    "consumer.auto.offset.reset": "earliest",
+    "partitioner.class": "io.confluent.connect.storage.partitioner.DefaultPartitioner"
+  }
+}'

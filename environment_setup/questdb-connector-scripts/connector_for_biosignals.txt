@@ -1,0 +1,18 @@
+curl -X POST http://localhost:8083/connectors -H "Content-Type: application/json" -d '{
+  "name": "questdb-biosignals-lean",
+  "config": {
+    "connector.class": "io.questdb.kafka.QuestDBSinkConnector",
+    "tasks.max": "1",
+    "topics": "biosignal-data",
+    "host": "questdb_aradosz:9009",
+    "table": "biosignals",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "include.key": "false",
+    "timestamp.field.name": "ts",
+    "transforms": "filterColumns",
+    "transforms.filterColumns.type": "org.apache.kafka.connect.transforms.ReplaceField$Value",
+    "transforms.filterColumns.whitelist": "student_id,ts,gsr,hr"
+  }
+}'

@@ -1,0 +1,10 @@
+# Connector YAML
+# Reference documentation: https://docs.rilldata.com/developers/build/connectors/data-source/s3
+
+type: connector
+driver: s3
+aws_access_key_id: admin
+aws_secret_access_key: password123
+endpoint: http://172.19.0.4:9000
+region: us-east-1
+allow_host_access: true
